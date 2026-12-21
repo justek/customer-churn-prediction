@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.DS_Store
+
+# Environments and secrets
+.venv/
+venv/
+.env
+
+# Notebooks and tests
+.ipynb_checkpoints/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Data files (keep directory placeholders)
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+
+# Generated artifacts
+build/
+dist/
+
+# Models and experiment tracking (odtwarzalne skryptami)
+models/*.pkl
+models/*.joblib
+mlruns/
+mlartifacts/

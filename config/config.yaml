@@ -1,0 +1,42 @@
+# Konfiguracja projektu Customer Churn Prediction.
+# Ścieżki są względne wobec katalogu głównego projektu.
+
+random_state: 42
+test_size: 0.2
+cv_folds: 5
+
+data:
+  source_url: https://raw.githubusercontent.com/IBM/telco-customer-churn-on-icp4d/master/data/Telco-Customer-Churn.csv
+  raw_path: data/raw/Telco-Customer-Churn.csv
+  processed_path: data/processed/telco_clean.csv
+
+target: Churn
+id_column: customerID
+
+features:
+  numeric:
+    - tenure
+    - MonthlyCharges
+    - TotalCharges
+  binary_numeric:
+    - SeniorCitizen
+  categorical:
+    - gender
+    - Partner
+    - Dependents
+    - PhoneService
+    - MultipleLines
+    - InternetService
+    - OnlineSecurity
+    - OnlineBackup
+    - DeviceProtection
+    - TechSupport
+    - StreamingTV
+    - StreamingMovies
+    - Contract
+    - PaperlessBilling
+    - PaymentMethod
+
+paths:
+  figures: reports/figures
+  models: models

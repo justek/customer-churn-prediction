@@ -1,0 +1,3 @@
+{
+  "python.defaultInterpreterPath": "${userHome}/.venvs/customer-churn/bin/python"
+}
