@@ -37,6 +37,17 @@ features:
     - PaperlessBilling
     - PaymentMethod
 
+# Wybór cech uzasadniony w notebooks/02_feature_engineering.ipynb
+# (ablacja: RepeatedStratifiedKFold 5x3 na zbiorze treningowym, ROC-AUC).
+feature_engineering:
+  features:
+    - log_tenure
+    - log_TotalCharges
+    - m2m_x_log_tenure
+  drop_columns:
+    - gender         # brak związku z churnem (chi2 p = 0,49)
+    - PhoneService   # brak związku z churnem (chi2 p = 0,34)
+
 paths:
   figures: reports/figures
   models: models

@@ -63,6 +63,19 @@ więcej niż niepotrzebna oferta.
 
 Wykresy: `reports/figures/eda_*.png`.
 
+## Feature engineering (tydzień 2)
+
+Pipeline `FeatureEngineer → ColumnTransformer (StandardScaler + OneHotEncoder) → model` w `src/features.py`.
+10 kandydatek na nowe cechy przetestowano w ablacji (RepeatedStratifiedKFold 5×3, ROC-AUC, tylko zbiór treningowy):
+
+- **Wybrane** (`config.yaml`): `log_tenure`, `log_TotalCharges`, `m2m_x_log_tenure` (umowa miesięczna × log stażu) —
+  poprawa w 14/15 foldów; usunięte `gender` i `PhoneService`.
+- **Odrzucone**: cechy „biznesowe” z EDA (liczba usług, światłowód + umowa miesięczna, płatność automatyczna,
+  zmiana opłaty) — nie wnoszą nic ponad one-hot cech surowych.
+- Regresja logistyczna (CV): ROC-AUC **0,847 → 0,852** przy 27 kolumnach po preprocessingu.
+
+Szczegóły: `notebooks/02_feature_engineering.ipynb`.
+
 ## Plan wdrożenia
 
 1. Najlepszy model zapisany jako `models/best_model.pkl` + `models/metadata.json` (wersja, metryki, data treningu).
@@ -96,8 +109,12 @@ python -m ipykernel install --user --name customer-churn
 # Pobranie i czyszczenie danych -> data/processed/telco_clean.csv
 python -m src.data_loader
 
-# EDA
+# Notebooki
 jupyter notebook notebooks/01_eda.ipynb
+jupyter notebook notebooks/02_feature_engineering.ipynb
+
+# Testy
+pytest
 ```
 
 ## Struktura projektu
@@ -111,7 +128,8 @@ customer-churn-prediction/
 ├── src/
 │   ├── config.py          # wczytywanie konfiguracji
 │   ├── data_loader.py     # pobranie, wczytanie, czyszczenie danych
-│   └── eda.py             # funkcje pomocnicze do EDA i wykresów
+│   ├── eda.py             # funkcje pomocnicze do EDA i wykresów
+│   └── features.py        # nowe cechy, ColumnTransformer, Pipeline, podział train/test
 ├── models/                # zapisane modele + metadane
 ├── api/                   # FastAPI
 ├── tests/                 # testy pytest
@@ -125,7 +143,7 @@ customer-churn-prediction/
 | Tydzień | Zakres | Status |
 |---|---|---|
 | 1 | Definicja problemu, dane, EDA | ✅ |
-| 2 | Feature engineering, pipeline | ⏳ |
+| 2 | Feature engineering, pipeline | ✅ |
 | 3 | Modelowanie, MLflow | ⏳ |
 | 4 | Analiza wyników, SHAP | ⏳ |
 | 5 | API, Docker, dokumentacja | ⏳ |
