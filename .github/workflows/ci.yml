@@ -38,6 +38,14 @@ jobs:
       - name: Instalacja zależności
         run: pip install -r requirements.txt
 
+      # surowe dane pobieramy raz; kolejne uruchomienia biorą je z cache (mniej transferu,
+      # odporność na chwilowe błędy serwera). Zmiana źródła w config.yaml = nowy klucz cache.
+      - name: Cache surowych danych
+        uses: actions/cache@v6
+        with:
+          path: data/raw
+          key: telco-raw-${{ hashFiles('config/config.yaml') }}
+
       - name: Pobranie i czyszczenie danych
         run: python -m src.data_loader
 
