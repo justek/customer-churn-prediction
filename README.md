@@ -2,7 +2,8 @@
 
 **[📊 Dashboard](https://churn-dashboard-327791081823.europe-north2.run.app)** ·
 **[⚙️ API](https://churn-api-327791081823.europe-north2.run.app/docs)** ·
-**[📄 Raport końcowy](reports/raport_koncowy.md)**
+**[📄 Raport końcowy](reports/raport_koncowy.md)** ·
+**[🎤 Prezentacja](reports/prezentacja.pdf)**
 
 [![churn-ci](https://github.com/justek/customer-churn-prediction/actions/workflows/ci.yml/badge.svg)](https://github.com/justek/customer-churn-prediction/actions/workflows/ci.yml)
 
@@ -322,7 +323,7 @@ customer-churn-prediction/
 │   └── schemas.py         # walidacja wejścia i format odpowiedzi (Pydantic)
 ├── dashboard/app.py       # dashboard Streamlit
 ├── tests/                 # testy pytest
-├── reports/               # raport_koncowy.md, tabele wyników (CSV), figures/ (wykresy)
+├── reports/               # raport_koncowy.md, prezentacja.pdf, tabele wyników (CSV), figures/ (wykresy)
 ├── Dockerfile             # obraz z API (python:3.12-slim)
 ├── Dockerfile.dashboard   # obraz z dashboardem
 ├── .dockerignore
@@ -340,7 +341,7 @@ customer-churn-prediction/
 | 3 | Modelowanie, MLflow | ✅ |
 | 4 | Analiza wyników, SHAP | ✅ |
 | 5 | API, Docker, CI/CD, Cloud Run, dokumentacja | ✅ |
-| 6 | Raport końcowy i Green IT ✅, dashboard ✅, prezentacja | ⏳ |
+| 6 | Raport końcowy, Green IT, dashboard, prezentacja | ✅ |
 
 ## Autor
 
