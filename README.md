@@ -181,8 +181,30 @@ Workflow `.github/workflows/ci.yml` uruchamia się przy każdym pushu na `main` 
 Green IT: push zmieniający tylko dokumentację (`*.md`) nie uruchamia testów ani builda, a nowy push anuluje
 poprzednie, niedokończone uruchomienie, żeby nie liczyć tego samego dwa razy.
 
-Dalsze kroki: dashboard **Streamlit** (predykcja z pliku CSV), opcjonalnie Google Cloud Run
-w regionie o niskiej emisji CO₂.
+### Chmura (Google Cloud Run)
+
+API działa publicznie: **https://churn-api-327791081823.europe-north2.run.app/docs**
+(po dłuższej przerwie pierwsze zapytanie trwa dłużej, bo kontener dopiero startuje).
+
+- **Ten sam obraz co w CI:** Cloud Run pobiera z `ghcr.io` obraz przetestowany w GitHub Actions
+  (przez zdalne repozytorium Artifact Registry `ghcr`), bez osobnego builda.
+- **Region Sztokholm (`europe-north2`):** 100% energii bezemisyjnej i 19 gCO₂eq/kWh w sieci
+  wobec 81% i 499 gCO₂eq/kWh w Warszawie
+  ([dane Google za 2025](https://github.com/GoogleCloudPlatform/region-carbon-info)); cennik w niższym progu (Tier 1).
+- **Skalowanie do zera:** bez ruchu nie działa żadna instancja; limit to 2 instancje (1 vCPU, 512 MB).
+
+Wdrożenie jest ręczne. Nowa wersja, po zielonym CI (`PROJECT_ID` = identyfikator projektu Google Cloud,
+`SHA` = pełny SHA ostatniego commita, dla którego CI zbudowało obraz; commity zmieniające tylko `*.md` go nie mają):
+
+```bash
+gcloud run deploy churn-api --region=europe-north2 --project=$PROJECT_ID \
+  --image=europe-north2-docker.pkg.dev/$PROJECT_ID/ghcr/justek/customer-churn-prediction:$SHA
+
+# Testy na działającym API
+API_URL=https://churn-api-327791081823.europe-north2.run.app pytest tests/test_api_live.py
+```
+
+Dalsze kroki: dashboard **Streamlit** (predykcja z pliku CSV).
 
 ## Uzasadnienie wyboru tematu
 
@@ -277,7 +299,7 @@ customer-churn-prediction/
 | 2 | Feature engineering, pipeline | ✅ |
 | 3 | Modelowanie, MLflow | ✅ |
 | 4 | Analiza wyników, SHAP | ✅ |
-| 5 | API, Docker, CI/CD, dokumentacja | ✅ |
+| 5 | API, Docker, CI/CD, Cloud Run, dokumentacja | ✅ |
 | 6 | Prezentacja, Green IT | ⏳ |
 
 ## Autor
