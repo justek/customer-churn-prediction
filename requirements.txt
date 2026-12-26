@@ -12,7 +12,11 @@ seaborn==0.13.2
 
 # Modelowanie
 scikit-learn==1.10.0
+xgboost==3.5.0
 joblib==1.6.0
+
+# Śledzenie eksperymentów
+mlflow==3.19.0
 
 # API
 fastapi==0.168.3

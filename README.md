@@ -76,6 +76,34 @@ Pipeline `FeatureEngineer → ColumnTransformer (StandardScaler + OneHotEncoder)
 
 Szczegóły: `notebooks/02_feature_engineering.ipynb`.
 
+## Modelowanie (tydzień 3)
+
+8 eksperymentów zalogowanych w MLflow: 2 modele bazowe i 6 algorytmów strojonych `RandomizedSearchCV`
+(25 zestawów parametrów × CV 5-fold, ROC-AUC). Wybór modelu i progu — wyłącznie na zbiorze treningowym.
+
+| Model | CV ROC-AUC | Rozmiar | Trening |
+|---|---|---|---|
+| Dummy (baseline) | 0,500 | 8 kB | 0,03 s |
+| LogReg (baseline) | 0,847 | 8 kB | 0,03 s |
+| **LogReg** ✅ | **0,851** | **8 kB** | **0,04 s** |
+| XGBoost | 0,849 | 202 kB | 0,06 s |
+| RandomForest | 0,848 | 4,3 MB | 0,46 s |
+| HistGradientBoosting | 0,847 | 351 kB | 0,16 s |
+| KNN | 0,846 | 1,2 MB | 0,03 s |
+| DecisionTree | 0,830 | 15 kB | 0,03 s |
+
+**Wybrany model: regresja logistyczna** z progiem decyzyjnym **0,31** (dobranym pod recall ≥ 0,75
+na predykcjach out-of-fold). Wynik na zbiorze testowym (użytym raz, po wyborze):
+
+| Metryka | Test | Cel |
+|---|---|---|
+| ROC-AUC | 0,848 | ≥ 0,84 ✅ |
+| Recall (odchodzi) | 0,759 | ≥ 0,75 ✅ |
+| Precision (odchodzi) | 0,544 | ≥ 0,50 ✅ |
+| F1 | 0,634 | — |
+
+Model i metadane: `models/best_model.pkl` + `models/metadata.json`. Szczegóły: `notebooks/03_modeling.ipynb`.
+
 ## Plan wdrożenia
 
 1. Najlepszy model zapisany jako `models/best_model.pkl` + `models/metadata.json` (wersja, metryki, data treningu).
@@ -112,6 +140,13 @@ python -m src.data_loader
 # Notebooki
 jupyter notebook notebooks/01_eda.ipynb
 jupyter notebook notebooks/02_feature_engineering.ipynb
+jupyter notebook notebooks/03_modeling.ipynb
+
+# Trening i porównanie modeli (zapisuje models/best_model.pkl, loguje do MLflow)
+python -m src.train
+
+# MLflow UI -> http://127.0.0.1:5001 (port 5000 na macOS zajmuje AirPlay)
+mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5001
 
 # Testy
 pytest
@@ -129,7 +164,10 @@ customer-churn-prediction/
 │   ├── config.py          # wczytywanie konfiguracji
 │   ├── data_loader.py     # pobranie, wczytanie, czyszczenie danych
 │   ├── eda.py             # funkcje pomocnicze do EDA i wykresów
-│   └── features.py        # nowe cechy, ColumnTransformer, Pipeline, podział train/test
+│   ├── features.py        # nowe cechy, ColumnTransformer, Pipeline, podział train/test
+│   ├── model.py           # definicje modeli, zapis/wczytanie modelu z metadanymi
+│   ├── evaluate.py        # metryki, dobór progu decyzyjnego
+│   └── train.py           # porównanie modeli, MLflow, wybór i zapis najlepszego
 ├── models/                # zapisane modele + metadane
 ├── api/                   # FastAPI
 ├── tests/                 # testy pytest
@@ -144,7 +182,7 @@ customer-churn-prediction/
 |---|---|---|
 | 1 | Definicja problemu, dane, EDA | ✅ |
 | 2 | Feature engineering, pipeline | ✅ |
-| 3 | Modelowanie, MLflow | ⏳ |
+| 3 | Modelowanie, MLflow | ✅ |
 | 4 | Analiza wyników, SHAP | ⏳ |
 | 5 | API, Docker, dokumentacja | ⏳ |
 | 6 | Prezentacja, Green IT | ⏳ |

@@ -48,6 +48,22 @@ feature_engineering:
     - gender         # brak związku z churnem (chi2 p = 0,49)
     - PhoneService   # brak związku z churnem (chi2 p = 0,34)
 
+# Modelowanie (tydzień 3)
+modeling:
+  mlflow_db: mlflow.db               # SQLite z wynikami eksperymentów (poza Git)
+  mlflow_artifacts: mlruns            # pliki modeli zalogowanych w MLflow (poza Git)
+  experiment: churn-model-comparison
+  search_iterations: 25               # RandomizedSearchCV: liczba sprawdzanych zestawów parametrów
+  selection_metric: roc_auc           # wybór modelu: CV ROC-AUC na zbiorze treningowym
+  selection_tolerance: 0.005          # modele w tej odległości od najlepszego uznajemy za równe
+                                      # -> wybieramy najtańszy (Green IT, interpretowalność)
+  target_recall: 0.75                 # próg decyzyjny dobierany pod ten recall
+  targets:                            # cele z README
+    roc_auc: 0.84
+    recall: 0.75
+    precision: 0.50
+
 paths:
   figures: reports/figures
   models: models
+  reports: reports
