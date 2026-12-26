@@ -296,7 +296,8 @@ def main() -> None:
         else:
             file = st.file_uploader("Plik CSV", type="csv", help="Kolumny jak w zbiorze Telco. Wzór pobierzesz, "
                                                                 "wybierając dane przykładowe.")
-            st.caption("Plik jest przetwarzany tylko w pamięci, bez zapisu na dysku.")
+            st.warning("To wersja demonstracyjna. Nie wgrywaj prawdziwych danych klientów.")
+            st.caption("Aplikacja nie zapisuje pliku na dysku. Limit: 5 MB.")
             if file is not None:
                 try:
                     raw = scoring.read_csv(file.getvalue())

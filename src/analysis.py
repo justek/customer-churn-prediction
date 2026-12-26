@@ -1,5 +1,4 @@
 """Analiza wyników modelu: grupowanie SHAP, krzywa zysku, typy błędów."""
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
@@ -122,7 +121,8 @@ def plot_force(ax, base: float, values: np.ndarray, names: list[str], data: np.n
     to_z = lambda p: np.log(np.clip(p, 1e-9, 1 - 1e-9) / (1 - np.clip(p, 1e-9, 1 - 1e-9)))
     top_ax = ax.secondary_xaxis("top", functions=(to_p, to_z))
     top_ax.set_xticks([0.01, 0.05, 0.1, 0.2, 0.3, 0.5, 0.7, 0.8, 0.9, 0.95, 0.99])
-    top_ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:.2f}".rstrip("0").rstrip(".")))
+    from matplotlib.ticker import FuncFormatter   # tu, bo dashboard używa modułu bez matplotlib
+    top_ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:.2f}".rstrip("0").rstrip(".")))
     return fx
 
 

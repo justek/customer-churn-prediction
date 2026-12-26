@@ -1,12 +1,14 @@
 # Customer Churn Prediction
 
+**[📊 Dashboard](https://churn-dashboard-327791081823.europe-north2.run.app)** ·
+**[⚙️ API](https://churn-api-327791081823.europe-north2.run.app/docs)** ·
+**[📄 Raport końcowy](reports/raport_koncowy.md)**
+
 [![churn-ci](https://github.com/justek/customer-churn-prediction/actions/workflows/ci.yml/badge.svg)](https://github.com/justek/customer-churn-prediction/actions/workflows/ci.yml)
 
 Projekt dyplomowy (kurs Data Scientist Online + AI): model uczenia maszynowego, który
 przewiduje, czy klient operatora telekomunikacyjnego zrezygnuje z usług, wraz z
 wdrożeniem w postaci API.
-
-📄 **[Raport końcowy](reports/raport_koncowy.md)**: wyniki, analiza błędów, wdrożenie i Green IT w jednym miejscu.
 
 ## Problem
 
@@ -208,6 +210,9 @@ API_URL=https://churn-api-327791081823.europe-north2.run.app pytest tests/test_a
 
 ## Dashboard (tydzień 6)
 
+Działa publicznie: **https://churn-dashboard-327791081823.europe-north2.run.app**
+(wersja demonstracyjna, bez prawdziwych danych klientów; po dłuższej przerwie uruchamia się kilka sekund dłużej).
+
 Aplikacja **Streamlit** dla działu retencji (`dashboard/app.py`), korzysta z tego samego modelu co API:
 
 - **Lista klientów:** plik CSV (albo dane przykładowe ze zbioru testowego) → ranking ryzyka, wybór według progu
@@ -218,6 +223,17 @@ Aplikacja **Streamlit** dla działu retencji (`dashboard/app.py`), korzysta z te
 
 Plik przechodzi tę samą kontrolę danych co zapytania do API. Błędne wiersze są pokazywane z powodem odrzucenia,
 a nie pomijane po cichu. Obsługiwany jest też format polskiego Excela (średniki i przecinek dziesiętny).
+
+**Wdrożenie:** osobny obraz (`Dockerfile.dashboard`), Google Cloud Run w Sztokholmie, od 0 do 1 instancji.
+Obraz jest budowany i wysyłany ręcznie, poza CI:
+
+```bash
+IMAGE=europe-north2-docker.pkg.dev/$PROJECT_ID/churn/churn-dashboard:v2   # kolejny numer wersji
+gcloud auth configure-docker europe-north2-docker.pkg.dev                 # tylko za pierwszym razem
+docker build --platform linux/amd64 --provenance=false -f Dockerfile.dashboard -t $IMAGE .
+docker push $IMAGE
+gcloud run deploy churn-dashboard --image=$IMAGE --region=europe-north2 --project=$PROJECT_ID
+```
 
 ## Uzasadnienie wyboru tematu
 
@@ -308,9 +324,11 @@ customer-churn-prediction/
 ├── tests/                 # testy pytest
 ├── reports/               # raport_koncowy.md, tabele wyników (CSV), figures/ (wykresy)
 ├── Dockerfile             # obraz z API (python:3.12-slim)
+├── Dockerfile.dashboard   # obraz z dashboardem
 ├── .dockerignore
 ├── requirements.txt       # pełne środowisko (trening, notebooki, testy)
-└── requirements-api.txt   # tylko serwowanie modelu (obraz Dockera)
+├── requirements-api.txt   # tylko serwowanie modelu (obraz API)
+└── requirements-dashboard.txt  # obraz z dashboardem
 ```
 
 ## Postęp

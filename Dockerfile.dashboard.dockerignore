@@ -1,0 +1,12 @@
+# Osobna lista dla dashboardu: w odróżnieniu od API potrzebuje tabel z reports/.
+.git
+.venv
+**/__pycache__
+**/.pytest_cache
+data/
+mlruns/
+mlflow.db
+notebooks/
+reports/figures/
+tests/
+*.md

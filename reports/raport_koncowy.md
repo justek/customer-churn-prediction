@@ -3,7 +3,8 @@
 **Raport końcowy projektu dyplomowego** · kurs Data Scientist Online + AI · Justyna Pietrzyńska · grudzień 2026
 
 Kod: [github.com/justek/customer-churn-prediction](https://github.com/justek/customer-churn-prediction) ·
-Działające API: [churn-api (Google Cloud Run)](https://churn-api-327791081823.europe-north2.run.app/docs)
+[Dashboard](https://churn-dashboard-327791081823.europe-north2.run.app) ·
+[API](https://churn-api-327791081823.europe-north2.run.app/docs)
 
 ## 1. Podsumowanie
 
@@ -21,7 +22,7 @@ Wszystkie cele postawione na początku projektu zostały spełnione na zbiorze t
 - **Najsilniejszy sygnał odejścia to umowa miesięczna**, a najbardziej ryzykowny okres to pierwsze pół roku.
 - **Główna słabość:** model przeocza 93% odejść wśród klientów z umową roczną lub dwuletnią.
   Bez danych o końcu umowy trudno to poprawić.
-- **Model działa jako publiczne API** w regionie zasilanym według Google w 100% energią bezemisyjną.
+- **Model działa publicznie jako API i dashboard** w regionie zasilanym według Google w 100% energią bezemisyjną.
 
 ## 2. Problem i miara sukcesu
 
@@ -126,12 +127,14 @@ Błędy analizowałam na zbiorze treningowym (predykcje out-of-fold), żeby nie 
 | Element | Rozwiązanie |
 |---|---|
 | API | FastAPI: predykcja dla jednego klienta i do 1000 naraz, informacje o modelu, kontrola stanu |
+| Dashboard | Streamlit: ranking klientów z pliku CSV, wyjaśnienie wyniku, porównanie modeli |
 | Walidacja | błędne lub niespójne dane są odrzucane z opisem błędu |
 | Docker | obraz `python:3.12-slim`, serwer bez uprawnień roota |
 | CI/CD | GitHub Actions: testy, budowa obrazu, test kontenera, publikacja obrazu |
-| Chmura | Google Cloud Run, Sztokholm, od 0 do 2 instancji |
+| Chmura | API i dashboard w Google Cloud Run, Sztokholm; bez ruchu nie działa żadna instancja |
 
-W chmurze działa ten sam obraz, który przeszedł testy w CI. Samo wdrożenie nowej wersji uruchamiam ręcznie.
+API działa w chmurze z tego samego obrazu, który przeszedł testy w CI. Obraz dashboardu jest budowany osobno,
+a nowe wersje obu usług wdrażam ręcznie.
 Odpowiedź serwera (test na `/health`, razem z siecią) trwa ok. 0,14 s, a po dłuższej przerwie dłużej,
 bo kontener musi się uruchomić.
 
@@ -193,7 +196,7 @@ w obu krokach. KNN minimalnie nie mieści się w tej granicy.
 
 - **Bez ruchu nie działa żaden serwer**, bo Cloud Run skaluje się do zera.
 - **Model (8 kB) jest w repozytorium**, więc budowa obrazu nie wymaga treningu ani pobierania danych.
-- **Obraz ma 8 pakietów** potrzebnych do predykcji, bez narzędzi do treningu. Nadal zajmuje ok. 720 MB, głównie przez
+- **Obraz API ma 8 pakietów** potrzebnych do predykcji, bez narzędzi do treningu. Nadal zajmuje ok. 720 MB, głównie przez
   pandas, numpy i scikit-learn, więc tu jest jeszcze miejsce na poprawę.
 - **CI korzysta z cache** pakietów, danych i warstw obrazu, a zmiany samej dokumentacji go nie uruchamiają.
 
