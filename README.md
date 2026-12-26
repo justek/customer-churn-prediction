@@ -218,6 +218,8 @@ Aplikacja **Streamlit** dla działu retencji (`dashboard/app.py`), korzysta z te
 
 - **Lista klientów:** plik CSV (albo dane przykładowe ze zbioru testowego) → ranking ryzyka, wybór według progu
   lub liczby klientów, z którymi można się skontaktować, wykresy i lista do pobrania.
+- **Opłacalność:** z kosztu oferty, zysku z zatrzymania klienta i skuteczności oferty (założenia użytkownika)
+  liczy spodziewany zysk kampanii i ryzyko, od którego warto dzwonić: `koszt / (skuteczność × zysk)`.
 - **Dlaczego ten klient:** które czynniki zwiększają lub zmniejszają ryzyko.
 - **Jeden klient:** formularz „co, jeśli”, np. zmiana umowy z miesięcznej na roczną.
 - **Porównanie modeli:** jakość i koszt (Green IT).
@@ -229,7 +231,7 @@ a nie pomijane po cichu. Obsługiwany jest też format polskiego Excela (średni
 Obraz jest budowany i wysyłany ręcznie, poza CI:
 
 ```bash
-IMAGE=europe-north2-docker.pkg.dev/$PROJECT_ID/churn/churn-dashboard:v2   # kolejny numer wersji
+IMAGE=europe-north2-docker.pkg.dev/$PROJECT_ID/churn/churn-dashboard:v3   # kolejny numer wersji
 gcloud auth configure-docker europe-north2-docker.pkg.dev                 # tylko za pierwszym razem
 docker build --platform linux/amd64 --provenance=false -f Dockerfile.dashboard -t $IMAGE .
 docker push $IMAGE

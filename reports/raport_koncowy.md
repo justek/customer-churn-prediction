@@ -111,6 +111,21 @@ To zależności, a nie dowód przyczynowości: model nie mówi, że zmiana umowy
 
 ![Ważność cech według SHAP](figures/analysis_28_shap_importance_grouped.png)
 
+### Czy kampania się opłaca
+
+Dashboard zawiera kalkulator: użytkownik podaje koszt oferty, zysk z zatrzymania klienta i skuteczność oferty,
+a aplikacja liczy spodziewany zysk. Ofertę warto złożyć, gdy ryzyko klienta przekracza `koszt / (skuteczność × zysk)`.
+
+Przykład dla zbioru testowego przy założeniach: koszt 50, zysk 600, skuteczność 30%:
+
+| Kogo objąć ofertą | Spodziewany zysk |
+|---|---|
+| 564 klientów o ryzyku co najmniej 28% | 26 209 |
+| wszystkich 1 409 klientów | −2 670 |
+
+Ten sam rachunek dla 564 klientów, ale na faktycznych odejściach zamiast prawdopodobieństw, daje 24 360, czyli
+ok. 7% mniej. Kwoty i skuteczność są założeniami, bo nie ma ich w danych. Skuteczność trzeba zmierzyć w teście A/B.
+
 ### Gdzie model się myli
 
 Błędy analizowałam na zbiorze treningowym (predykcje out-of-fold), żeby nie dopasowywać wniosków do testu.
@@ -127,7 +142,7 @@ Błędy analizowałam na zbiorze treningowym (predykcje out-of-fold), żeby nie 
 | Element | Rozwiązanie |
 |---|---|
 | API | FastAPI: predykcja dla jednego klienta i do 1000 naraz, informacje o modelu, kontrola stanu |
-| Dashboard | Streamlit: ranking klientów z pliku CSV, wyjaśnienie wyniku, porównanie modeli |
+| Dashboard | Streamlit: ranking klientów z pliku CSV, opłacalność kampanii, wyjaśnienie wyniku, porównanie modeli |
 | Walidacja | błędne lub niespójne dane są odrzucane z opisem błędu |
 | Docker | obraz `python:3.12-slim`, serwer bez uprawnień roota |
 | CI/CD | GitHub Actions: testy, budowa obrazu, test kontenera, publikacja obrazu |
@@ -215,7 +230,7 @@ klientach ani jak szybko się zestarzeje. Próg wynika z przyjętego celu recall
 **Dalsze kroki, od najważniejszego:**
 
 1. Dodać datę końca umowy, zgłoszenia do obsługi i awarie. To największa szansa na wykrycie przeoczanych odejść.
-2. Wyznaczyć próg z kosztu oferty i wartości klienta.
+2. Wstawić do kalkulatora opłacalności rzeczywiste koszty i skuteczność oferty, a potem na ich podstawie ustalić próg.
 3. Sprawdzić osobny próg dla umów długoterminowych.
 4. Monitorować jakość i automatycznie trenować model na nowych danych.
 

@@ -127,3 +127,25 @@ def quality(customers: pd.DataFrame, selected: pd.Series) -> dict[str, float] | 
     hits = int((customers[TARGET] == 1)[selected].sum())
     return {"trafione": hits, "odeszlo": int(customers[TARGET].sum()),
             "recall": hits / customers[TARGET].sum(), "precision": hits / selected.sum()}
+
+
+def break_even_risk(cost: float, value: float, success: float) -> float:
+    """Najniższe ryzyko, przy którym oferta się zwraca: ryzyko × skuteczność × zysk >= koszt."""
+    return cost / (success * value)
+
+
+def campaign_curve(customers: pd.DataFrame, cost: float, value: float, success: float) -> pd.DataFrame:
+    """Spodziewany zysk kampanii w zależności od liczby klientów (od najbardziej zagrożonych).
+
+    Założenia: koszt ponosimy przy każdym kontakcie, a oferta zatrzymuje odsetek `success` klientów,
+    którzy inaczej by odeszli. Działa dzięki temu, że prawdopodobieństwa modelu są skalibrowane.
+    Jeśli plik zawiera faktyczne odejścia, kolumna `zysk_faktyczny` pokazuje wynik policzony na nich.
+    """
+    d = customers.sort_values("ryzyko", ascending=False, kind="stable")
+    n = np.arange(len(d) + 1)
+    total = lambda s: np.concatenate([[0.0], np.cumsum(s.to_numpy(dtype=float))])
+    out = pd.DataFrame({"klienci": n, "ryzyko": np.concatenate([[np.nan], d["ryzyko"].to_numpy()]),
+                        "zysk": total(d["ryzyko"]) * success * value - n * cost})
+    if TARGET in d:
+        out["zysk_faktyczny"] = total(d[TARGET]) * success * value - n * cost
+    return out

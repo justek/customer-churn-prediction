@@ -31,6 +31,7 @@ VALUES = {
     "Mailed check": "Czek pocztowy", "Bank transfer (automatic)": "Przelew automatyczny",
     "Credit card (automatic)": "Karta (automatycznie)", "No phone service": "Brak telefonu",
 }
+PL_AXIS = "replace(format(datum.value, ',d'), /,/g, '\u00a0')"     # 10 000 zamiast 10,000
 CONTRACTS = ["Month-to-month", "One year", "Two year"]
 
 
@@ -187,6 +188,70 @@ def tab_customers(raw: pd.DataFrame | None, is_sample: bool) -> None:
     b.caption("Porównanie z przeciętnym klientem z tych danych. To zależności, a nie dowód przyczyny.")
 
 
+def tab_profit(raw: pd.DataFrame | None) -> None:
+    if raw is None:
+        st.info("Wgraj plik CSV w panelu po lewej albo wybierz dane przykładowe.")
+        return
+    _, metadata, version = get_model()
+    try:
+        df, _ = prepare(raw, version)
+    except scoring.InputFileError as err:
+        st.error(str(err))
+        return
+    if df.empty:
+        st.error("Żaden wiersz nie ma poprawnych danych.")
+        return
+
+    st.markdown("**Twoje założenia** (nie ma ich w danych, wartości startowe są przykładowe)")
+    c = st.columns(3)
+    cost = c[0].number_input("Koszt oferty dla jednego klienta", 1, 10_000, 50, step=5, key="cost",
+                             help="Rabat i czas konsultanta. Ponosisz go także u klientów, którzy i tak by zostali.")
+    value = c[1].number_input("Zysk z zatrzymania klienta", 1, 100_000, 600, step=50, key="value",
+                              help="Ile firma zarobi na kliencie, który zostanie dzięki ofercie.")
+    success = c[2].slider("Skuteczność oferty (%)", 1, 100, 30, key="success",
+                          help="Jaki odsetek klientów, którzy by odeszli, zostaje dzięki ofercie.") / 100
+
+    curve = scoring.campaign_curve(df, cost, value, success)
+    limit = scoring.break_even_risk(cost, value, success)
+    best = int((df["ryzyko"] >= limit).sum())
+    if best == 0:
+        st.warning("Przy tych założeniach kampania się nie opłaca: u żadnego klienta spodziewany zysk nie pokrywa kosztu oferty.")
+        return
+    current = int((df["ryzyko"] >= metadata["threshold"]).sum())
+    profit = lambda n: curve["zysk"].iloc[n]
+
+    k = st.columns(4)
+    k[0].metric("Spodziewany zysk kampanii", pl(profit(best)))
+    k[1].metric("Opłaca się zadzwonić do", pl(best), f"{pct(best / len(df))} klientów", delta_color="off", delta_arrow="off")
+    k[2].metric("Ryzyko, od którego warto", pct(limit), help="koszt / (skuteczność × zysk z zatrzymania)")
+    k[3].metric("Zysk przy ofercie dla wszystkich", pl(profit(len(df))))
+
+    marks = pd.DataFrame({"klienci": [best, current], "zysk": [profit(best), profit(current)],
+                          "punkt": ["największy zysk", f"próg modelu ({pct(metadata['threshold'])})"]})
+    x = alt.X("klienci:Q", title="liczba klientów, od najbardziej zagrożonych", axis=alt.Axis(grid=False, tickCount=6, labelExpr=PL_AXIS))
+    y = alt.Y("zysk:Q", title="spodziewany zysk", axis=alt.Axis(tickCount=5, labelExpr=PL_AXIS))
+    step = max(1, len(curve) // 400)
+    line = alt.Chart(curve[(curve["klienci"] % step == 0) | (curve["klienci"] == best)]).encode(x=x, y=y)
+    hover = alt.selection_point(on="pointerover", nearest=True, fields=["klienci"], empty=False)
+    chart = (alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(color=GRAY).encode(y="y:Q")
+             + line.mark_line(color=BLUE, strokeWidth=2)
+             + line.mark_point(size=70, filled=True, color=BLUE).encode(
+                 opacity=alt.condition(hover, alt.value(1), alt.value(0)),
+                 tooltip=["klienci", alt.Tooltip("zysk:Q", format=",.0f", title="spodziewany zysk"),
+                          alt.Tooltip("ryzyko:Q", format=".0%", title="ryzyko ostatniego klienta")]).add_params(hover)
+             + alt.Chart(marks).mark_point(size=130, filled=True, opacity=1, stroke="white", strokeWidth=2).encode(
+                 x=x, y=y, tooltip=["punkt", "klienci", alt.Tooltip("zysk:Q", format=",.0f")],
+                 color=alt.Color("punkt:N", title=None, sort=None, legend=alt.Legend(orient="top", labelLimit=300),
+                                 scale=alt.Scale(domain=marks["punkt"].tolist(), range=[ORANGE, INK]))))
+    st.markdown("**Spodziewany zysk a liczba klientów, z którymi się kontaktujesz**")
+    st.altair_chart(chart.properties(height=340), width="stretch")
+    if "zysk_faktyczny" in curve:
+        st.caption(f"Sprawdzenie na faktycznych odejściach z tych danych: przy {pl(best)} klientach zysk wyniósłby "
+                   f"**{pl(curve['zysk_faktyczny'].iloc[best])}** wobec przewidywanych {pl(profit(best))}. "
+                   "Skuteczność oferty nadal jest założeniem.")
+    st.caption("Kwoty są w tej walucie, w której wpiszesz założenia. Skuteczność oferty najlepiej zmierzyć w teście A/B.")
+
+
 def tab_single() -> None:
     model, metadata, _ = get_model()
     ex = HIGH_RISK_EXAMPLE
@@ -304,9 +369,11 @@ def main() -> None:
                 except scoring.InputFileError as err:
                     st.error(str(err))
 
-    t1, t2, t3 = st.tabs(["Lista klientów", "Jeden klient", "Porównanie modeli"])
+    t1, t4, t2, t3 = st.tabs(["Lista klientów", "Opłacalność", "Jeden klient", "Porównanie modeli"])
     with t1:
         tab_customers(raw, is_sample=source == "Dane przykładowe")
+    with t4:
+        tab_profit(raw)
     with t2:
         tab_single()
     with t3:

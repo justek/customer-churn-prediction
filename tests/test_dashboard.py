@@ -80,3 +80,32 @@ def test_app_single_customer_reacts_to_contract():
     assert not app.exception and int(risk()[:-1]) < 84
     app.selectbox(key="one_InternetService").set_value("No").run()
     assert not app.exception
+
+
+def test_campaign_break_even_gives_maximum_profit(loaded):
+    """Próg z wzoru (koszt / (skuteczność × zysk)) trafia w maksimum krzywej zysku."""
+    customers, _ = scoring.validate_customers(load_raw_data().head(500))
+    df = scoring.score(*loaded, customers)
+    for cost, value, success in [(50, 600, 0.3), (20, 400, 0.5), (100, 500, 0.25)]:
+        curve = scoring.campaign_curve(df, cost, value, success)
+        n = int((df["ryzyko"] >= scoring.break_even_risk(cost, value, success)).sum())
+        assert curve["zysk"].iloc[0] == 0
+        assert curve["zysk"].iloc[n] == pytest.approx(curve["zysk"].max())
+
+
+def test_campaign_actual_profit_counts_real_churners():
+    df = pd.DataFrame({"ryzyko": [0.9, 0.5, 0.1], "Churn": [1, 0, 1]})
+    curve = scoring.campaign_curve(df, cost=10, value=100, success=0.5)
+    assert curve["zysk"].tolist() == pytest.approx([0, 35, 50, 45])
+    assert curve["zysk_faktyczny"].tolist() == [0, 40, 30, 70]
+
+
+def test_app_profit_tab_reacts_to_assumptions():
+    app = AppTest.from_file(str(project_path("dashboard/app.py")), default_timeout=60).run()
+    label = "Opłaca się zadzwonić do"
+    before = {m.label: m.value for m in app.metric}[label]
+    app.number_input(key="cost").set_value(100).run()
+    assert not app.exception
+    assert int({m.label: m.value for m in app.metric}[label]) < int(before)
+    app.number_input(key="cost").set_value(10_000).run()
+    assert not app.exception and any("nie opłaca" in w.value for w in app.warning)
