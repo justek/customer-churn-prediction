@@ -1,5 +1,7 @@
 # Customer Churn Prediction
 
+[![churn-ci](https://github.com/justek/DataScience/actions/workflows/churn-ci.yml/badge.svg)](https://github.com/justek/DataScience/actions/workflows/churn-ci.yml)
+
 Projekt dyplomowy (kurs Data Scientist Online + AI): model uczenia maszynowego, który
 przewiduje, czy klient operatora telekomunikacyjnego zrezygnuje z usług, wraz z
 wdrożeniem w postaci API.
@@ -166,8 +168,22 @@ kontener odpowiada po ok. 2 s od startu, a testy `tests/test_api_live.py` przech
 **Testy API:** `tests/test_api.py` (FastAPI TestClient, bez uruchamiania serwera) oraz
 `tests/test_api_live.py` (biblioteka `requests`, działający serwer lub kontener, włączany zmienną `API_URL`).
 
-Dalsze kroki: dashboard **Streamlit** (predykcja z pliku CSV), CI w GitHub Actions
-(testy + build obrazu), opcjonalnie Google Cloud Run w regionie o niskiej emisji CO₂.
+### CI/CD (GitHub Actions)
+
+Workflow `.github/workflows/churn-ci.yml` (w katalogu głównym repozytorium) uruchamia się przy każdym
+pushu i pull requeście, który zmienia ten projekt:
+
+1. **test**: instaluje środowisko z `requirements.txt` (z cache pakietów), pobiera dane i uruchamia `pytest`
+   (dane, cechy, model, zgodność zapisanego modelu z metadanymi, API).
+2. **docker** (tylko gdy testy przejdą): buduje obraz (z cache warstw), uruchamia kontener i testuje go
+   przez HTTP (`tests/test_api_live.py`). Po pushu na `main` wysyła obraz do GitHub Container Registry
+   jako `ghcr.io/justek/churn-api:latest` i z tagiem skrótu commita.
+
+Repozytorium zawiera też zadania domowe, dlatego workflow ma filtr `paths` i nie uruchamia się przy zmianach
+w innych folderach. Nowy push anuluje poprzednie, niedokończone uruchomienie, żeby nie liczyć tego samego dwa razy (Green IT).
+
+Dalsze kroki: dashboard **Streamlit** (predykcja z pliku CSV), opcjonalnie Google Cloud Run
+w regionie o niskiej emisji CO₂.
 
 ## Uzasadnienie wyboru tematu
 
@@ -258,7 +274,7 @@ customer-churn-prediction/
 | 2 | Feature engineering, pipeline | ✅ |
 | 3 | Modelowanie, MLflow | ✅ |
 | 4 | Analiza wyników, SHAP | ✅ |
-| 5 | API, Docker, dokumentacja | 🔄 API ✅, Docker ✅, CI ⏳ |
+| 5 | API, Docker, CI/CD, dokumentacja | ✅ |
 | 6 | Prezentacja, Green IT | ⏳ |
 
 ## Autor
