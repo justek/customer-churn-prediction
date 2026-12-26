@@ -1,6 +1,6 @@
 # Customer Churn Prediction
 
-[![churn-ci](https://github.com/justek/DataScience/actions/workflows/churn-ci.yml/badge.svg)](https://github.com/justek/DataScience/actions/workflows/churn-ci.yml)
+[![churn-ci](https://github.com/justek/customer-churn-prediction/actions/workflows/ci.yml/badge.svg)](https://github.com/justek/customer-churn-prediction/actions/workflows/ci.yml)
 
 Projekt dyplomowy (kurs Data Scientist Online + AI): model uczenia maszynowego, który
 przewiduje, czy klient operatora telekomunikacyjnego zrezygnuje z usług, wraz z
@@ -170,8 +170,7 @@ kontener odpowiada po ok. 2 s od startu, a testy `tests/test_api_live.py` przech
 
 ### CI/CD (GitHub Actions)
 
-Workflow `.github/workflows/churn-ci.yml` (w katalogu głównym repozytorium) uruchamia się przy każdym
-pushu i pull requeście, który zmienia ten projekt:
+Workflow `.github/workflows/ci.yml` uruchamia się przy każdym pushu na `main` i przy każdym pull requeście:
 
 1. **test**: instaluje środowisko z `requirements.txt` (z cache pakietów), pobiera dane i uruchamia `pytest`
    (dane, cechy, model, zgodność zapisanego modelu z metadanymi, API).
@@ -179,8 +178,8 @@ pushu i pull requeście, który zmienia ten projekt:
    przez HTTP (`tests/test_api_live.py`). Po pushu na `main` wysyła obraz do GitHub Container Registry
    jako `ghcr.io/justek/churn-api:latest` i z tagiem skrótu commita.
 
-Repozytorium zawiera też zadania domowe, dlatego workflow ma filtr `paths` i nie uruchamia się przy zmianach
-w innych folderach. Nowy push anuluje poprzednie, niedokończone uruchomienie, żeby nie liczyć tego samego dwa razy (Green IT).
+Green IT: push zmieniający tylko dokumentację (`*.md`) nie uruchamia testów ani builda, a nowy push anuluje
+poprzednie, niedokończone uruchomienie, żeby nie liczyć tego samego dwa razy.
 
 Dalsze kroki: dashboard **Streamlit** (predykcja z pliku CSV), opcjonalnie Google Cloud Run
 w regionie o niskiej emisji CO₂.
@@ -201,6 +200,9 @@ w regionie o niskiej emisji CO₂.
 z iCloud, który usuwa lokalne kopie plików i bardzo spowalnia importy.
 
 ```bash
+git clone https://github.com/justek/customer-churn-prediction.git
+cd customer-churn-prediction
+
 python3.12 -m venv ~/.venvs/customer-churn
 source ~/.venvs/customer-churn/bin/activate
 pip install -r requirements.txt
@@ -240,6 +242,7 @@ API_URL=http://127.0.0.1:8000 pytest tests/test_api_live.py
 
 ```
 customer-churn-prediction/
+├── .github/workflows/ci.yml  # CI/CD: testy, build i test obrazu, push do ghcr.io
 ├── config/config.yaml     # parametry: ścieżki, random_state, listy cech
 ├── data/raw/              # oryginalne dane (poza Git)
 ├── data/processed/        # dane po czyszczeniu (poza Git, odtwarzalne)

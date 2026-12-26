@@ -1,0 +1,113 @@
+# CI/CD projektu customer-churn-prediction.
+#
+#   1. test   - instalacja środowiska, pobranie danych, pytest (dane, cechy, model, API)
+#   2. docker - build obrazu, start kontenera, testy HTTP (requests),
+#               push do GitHub Container Registry (tylko po pushu na main)
+name: churn-ci
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:             # sama zmiana dokumentacji nie uruchamia testów i builda (Green IT)
+      - "**.md"
+  pull_request:
+  workflow_dispatch:          # ręczne uruchomienie z zakładki Actions
+
+# nowy push na tę samą gałąź anuluje poprzednie, niedokończone uruchomienie (Green IT)
+concurrency:
+  group: churn-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Testy (pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip                # pakiety z poprzednich uruchomień, bez ponownego pobierania
+          cache-dependency-path: requirements.txt
+
+      - name: Instalacja zależności
+        run: pip install -r requirements.txt
+
+      - name: Pobranie i czyszczenie danych
+        run: python -m src.data_loader
+
+      - name: Testy
+        run: pytest -v
+        env:
+          MPLBACKEND: Agg           # wykresy bez ekranu
+
+  docker:
+    name: Docker (build, test kontenera, push)
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write             # push do ghcr.io
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/churn-api
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build obrazu
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true                # obraz trafia do lokalnego Dockera, żeby go przetestować
+          tags: churn-api:ci
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha      # warstwy z poprzedniego builda (szybciej, mniej transferu)
+          cache-to: type=gha,mode=max
+
+      - name: Start kontenera
+        run: |
+          docker run -d --name churn-api -p 8000:8000 churn-api:ci
+          for _ in $(seq 1 30); do
+            curl -sf http://127.0.0.1:8000/health && exit 0
+            sleep 1
+          done
+          echo "Kontener nie odpowiada"; exit 1
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Testy HTTP (requests) na kontenerze
+        run: |
+          pip install pytest==9.2.0 requests==2.34.2 pydantic==2.14.4
+          pytest tests/test_api_live.py -v
+        env:
+          API_URL: http://127.0.0.1:8000
+
+      - name: Logi kontenera
+        if: always()
+        run: docker logs churn-api || true
+
+      - name: Logowanie do GitHub Container Registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push obrazu (latest + skrót commita)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          SHORT_SHA=${GITHUB_SHA::7}
+          docker tag churn-api:ci "$IMAGE:latest"
+          docker tag churn-api:ci "$IMAGE:$SHORT_SHA"
+          docker push "$IMAGE:latest"
+          docker push "$IMAGE:$SHORT_SHA"
