@@ -142,7 +142,8 @@ jupyter notebook notebooks/01_eda.ipynb
 jupyter notebook notebooks/02_feature_engineering.ipynb
 jupyter notebook notebooks/03_modeling.ipynb
 
-# Trening i porównanie modeli (zapisuje models/best_model.pkl, loguje do MLflow)
+# Trening i porównanie modeli (zapisuje models/best_model.pkl, loguje do MLflow).
+# WYMAGANE po sklonowaniu repo: plik modelu nie jest przechowywany w Git, a korzysta z niego API.
 python -m src.train
 
 # MLflow UI -> http://127.0.0.1:5001 (port 5000 na macOS zajmuje AirPlay)

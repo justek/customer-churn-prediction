@@ -60,3 +60,22 @@ def test_saved_best_model_matches_metadata(split):
     m = classification_metrics(y_test, proba, meta["threshold"])
     assert m["roc_auc"] == pytest.approx(meta["metrics_test"]["roc_auc"], abs=1e-6)
     assert m["recall"] == pytest.approx(meta["metrics_test"]["recall"], abs=1e-6)
+
+
+def test_select_best_prefers_cheapest_within_tolerance_and_skips_baselines():
+    import pandas as pd
+    from src.train import select_best
+
+    cfg = {"modeling": {"selection_metric": "roc_auc", "selection_tolerance": 0.005}}
+    results = pd.DataFrame([
+        # model bazowy z najwyższym wynikiem — nie bierze udziału w wyborze
+        {"model": "Baseline", "rodzina": "baseline", "cv_roc_auc": 0.90, "fit_time_s": 0.01, "model_size_kb": 1},
+        {"model": "Duzy", "rodzina": "boosting", "cv_roc_auc": 0.852, "fit_time_s": 5.0, "model_size_kb": 900},
+        {"model": "Maly", "rodzina": "linear", "cv_roc_auc": 0.849, "fit_time_s": 0.1, "model_size_kb": 8},
+        {"model": "Slaby", "rodzina": "tree", "cv_roc_auc": 0.830, "fit_time_s": 0.05, "model_size_kb": 5},
+    ])
+    # "Maly" jest w granicy 0,005 od najlepszego i trenuje się najszybciej
+    assert select_best(results, cfg)["model"] == "Maly"
+    # przy zerowej tolerancji wygrywa najwyższy wynik
+    cfg["modeling"]["selection_tolerance"] = 0.0
+    assert select_best(results, cfg)["model"] == "Duzy"
