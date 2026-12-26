@@ -206,7 +206,18 @@ gcloud run deploy churn-api --region=europe-north2 --project=$PROJECT_ID \
 API_URL=https://churn-api-327791081823.europe-north2.run.app pytest tests/test_api_live.py
 ```
 
-Dalsze kroki: dashboard **Streamlit** (predykcja z pliku CSV).
+## Dashboard (tydzień 6)
+
+Aplikacja **Streamlit** dla działu retencji (`dashboard/app.py`), korzysta z tego samego modelu co API:
+
+- **Lista klientów:** plik CSV (albo dane przykładowe ze zbioru testowego) → ranking ryzyka, wybór według progu
+  lub liczby klientów, z którymi można się skontaktować, wykresy i lista do pobrania.
+- **Dlaczego ten klient:** które czynniki zwiększają lub zmniejszają ryzyko.
+- **Jeden klient:** formularz „co, jeśli”, np. zmiana umowy z miesięcznej na roczną.
+- **Porównanie modeli:** jakość i koszt (Green IT).
+
+Plik przechodzi tę samą kontrolę danych co zapytania do API. Błędne wiersze są pokazywane z powodem odrzucenia,
+a nie pomijane po cichu. Obsługiwany jest też format polskiego Excela (średniki i przecinek dziesiętny).
 
 ## Uzasadnienie wyboru tematu
 
@@ -256,6 +267,9 @@ mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5001
 # API lokalnie -> http://127.0.0.1:8000/docs
 uvicorn api.main:app --reload
 
+# Dashboard -> http://localhost:8501
+streamlit run dashboard/app.py
+
 # API w Dockerze
 docker build -t churn-api .
 docker run --rm -p 8000:8000 churn-api
@@ -281,6 +295,7 @@ customer-churn-prediction/
 │   ├── features.py        # nowe cechy, ColumnTransformer, Pipeline, podział train/test
 │   ├── model.py           # definicje porównywanych modeli, zapis modelu z metadanymi
 │   ├── inference.py       # wczytanie modelu i predykcja (lekki moduł dla API)
+│   ├── scoring.py         # ocena klientów z pliku CSV i wyjaśnienie wyniku (dla dashboardu)
 │   ├── evaluate.py        # metryki, dobór progu decyzyjnego
 │   ├── train.py           # porównanie modeli, MLflow, wybór i zapis najlepszego
 │   ├── analysis.py        # analiza błędów, gains, grupowanie SHAP, wykres force
@@ -289,6 +304,7 @@ customer-churn-prediction/
 ├── api/
 │   ├── main.py            # FastAPI: /health, /model/info, /predict, /predict/batch
 │   └── schemas.py         # walidacja wejścia i format odpowiedzi (Pydantic)
+├── dashboard/app.py       # dashboard Streamlit
 ├── tests/                 # testy pytest
 ├── reports/               # raport_koncowy.md, tabele wyników (CSV), figures/ (wykresy)
 ├── Dockerfile             # obraz z API (python:3.12-slim)
@@ -306,7 +322,7 @@ customer-churn-prediction/
 | 3 | Modelowanie, MLflow | ✅ |
 | 4 | Analiza wyników, SHAP | ✅ |
 | 5 | API, Docker, CI/CD, Cloud Run, dokumentacja | ✅ |
-| 6 | Raport końcowy i Green IT ✅, dashboard, prezentacja | ⏳ |
+| 6 | Raport końcowy i Green IT ✅, dashboard ✅, prezentacja | ⏳ |
 
 ## Autor
 
