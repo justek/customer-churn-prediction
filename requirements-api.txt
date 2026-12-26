@@ -1,0 +1,11 @@
+# Zależności tylko do serwowania modelu (obraz Dockera).
+# Pełne środowisko (trening, notebooki, MLflow, SHAP, testy): requirements.txt.
+# Wersje muszą być takie same jak w requirements.txt: model zapisany w scikit-learn 1.10.0.
+fastapi==0.168.3
+uvicorn==0.58.0
+pydantic==2.14.4
+pandas==3.1.2
+numpy==2.5.5
+scikit-learn==1.10.0
+joblib==1.6.0
+pyyaml==6.0.5

@@ -27,6 +27,8 @@ dist/
 
 # Models and experiment tracking (odtwarzalne skryptami)
 models/*.pkl
+# wyjątek: wybrany model (8 kB) jest wersjonowany, korzysta z niego API i Docker
+!models/best_model.pkl
 models/*.joblib
 mlruns/
 mlartifacts/

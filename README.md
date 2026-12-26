@@ -119,14 +119,55 @@ Model i metadane: `models/best_model.pkl` + `models/metadata.json`. Szczegóły:
 
 Szczegóły i rekomendacje biznesowe: `notebooks/04_analysis.ipynb` (wykresy 22–32).
 
-## Plan wdrożenia
+## Wdrożenie: API i Docker (tydzień 5)
 
-1. Najlepszy model zapisany jako `models/best_model.pkl` + `models/metadata.json` (wersja, metryki, data treningu).
-2. **FastAPI** z endpointami `/predict` (dane klienta → prawdopodobieństwo churnu i decyzja),
-   `/health`, `/model/info`; walidacja wejścia przez Pydantic.
-3. **Docker** (`python:3.12-slim`), uruchomienie lokalne; opcjonalnie Google Cloud Run
-   w regionie zasilanym z OZE.
-4. Opcjonalnie dashboard **Streamlit** do predykcji z pliku CSV i porównania modeli.
+Model jest udostępniony jako REST API (**FastAPI**). Dokumentacja interaktywna (Swagger)
+jest pod adresem `/docs`.
+
+| Endpoint | Metoda | Opis |
+|---|---|---|
+| `/health` | GET | czy serwis działa i model jest wczytany (503, gdy brak modelu) |
+| `/model/info` | GET | nazwa i wersja modelu, próg, metryki testowe, cele, dane Green IT, lista pól |
+| `/predict` | POST | dane jednego klienta → prawdopodobieństwo churnu i decyzja |
+| `/predict/batch` | POST | do 1000 klientów naraz, np. eksport z CRM |
+
+```bash
+curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" -d '{
+  "SeniorCitizen": 0, "Partner": "No", "Dependents": "No", "tenure": 2,
+  "MultipleLines": "No", "InternetService": "Fiber optic",
+  "OnlineSecurity": "No", "OnlineBackup": "No", "DeviceProtection": "No", "TechSupport": "No",
+  "StreamingTV": "Yes", "StreamingMovies": "Yes", "Contract": "Month-to-month",
+  "PaperlessBilling": "Yes", "PaymentMethod": "Electronic check",
+  "MonthlyCharges": 95.5, "TotalCharges": 190.0}'
+# {"churn_probability":0.841,"churn":true,"threshold":0.3078,"model_version":"bf262fca23e1"}
+```
+
+**Walidacja (Pydantic, `api/schemas.py`).** Błędne dane dają odpowiedź 422 z opisem pola zamiast
+cichej, złej predykcji:
+- dozwolone wartości kategorii i zakresy liczb zgodne z danymi treningowymi;
+- nieznane pola (np. literówka `Tenure`) są odrzucane;
+- spójność usług: przy `InternetService = "No"` usługi internetowe nie mogą mieć wartości `"Yes"` i odwrotnie;
+- `gender` i `PhoneService` są opcjonalne, bo model ich nie używa (wniosek z EDA).
+
+**Decyzje projektowe:**
+- Model jest wczytywany raz, przy starcie serwera. Wersja modelu to skrót SHA-256 pliku,
+  więc zmienia się po każdym retreningu.
+- API importuje tylko lekki moduł `src/inference.py`, bez xgboost, mlflow i shap.
+- Gotowy model (8 kB) jest w repozytorium. Obraz go kopiuje, więc build nie trenuje modelu
+  i nie pobiera danych z internetu.
+- Czas odpowiedzi `/predict` lokalnie: mediana 2,8 ms, p95 3,8 ms (200 zapytań).
+
+**Docker** (`Dockerfile`): `python:3.12-slim`, osobny plik zależności `requirements-api.txt`
+(8 pakietów zamiast pełnego środowiska), serwer działa jako użytkownik bez uprawnień roota,
+`HEALTHCHECK` sprawdza `/health`, port można ustawić zmienną `PORT` (wymaga tego Google Cloud Run).
+Obraz ma ok. 720 MB, z czego 406 MB to pandas, numpy i scikit-learn. Build trwa ok. 30 s,
+kontener odpowiada po ok. 2 s od startu, a testy `tests/test_api_live.py` przechodzą na kontenerze.
+
+**Testy API:** `tests/test_api.py` (FastAPI TestClient, bez uruchamiania serwera) oraz
+`tests/test_api_live.py` (biblioteka `requests`, działający serwer lub kontener, włączany zmienną `API_URL`).
+
+Dalsze kroki: dashboard **Streamlit** (predykcja z pliku CSV), CI w GitHub Actions
+(testy + build obrazu), opcjonalnie Google Cloud Run w regionie o niskiej emisji CO₂.
 
 ## Uzasadnienie wyboru tematu
 
@@ -157,8 +198,8 @@ jupyter notebook notebooks/01_eda.ipynb
 jupyter notebook notebooks/02_feature_engineering.ipynb
 jupyter notebook notebooks/03_modeling.ipynb
 
-# Trening i porównanie modeli (zapisuje models/best_model.pkl, loguje do MLflow).
-# Model nie jest przechowywany w Git: po sklonowaniu repo uruchom tę komendę, żeby go utworzyć.
+# Trening i porównanie modeli (nadpisuje models/best_model.pkl, loguje do MLflow).
+# Gotowy model jest w repo; ta komenda jest potrzebna tylko do ponownego treningu.
 python -m src.train
 
 # Analiza wyników i SHAP (wymaga modelu z poprzedniego kroku)
@@ -167,8 +208,16 @@ jupyter notebook notebooks/04_analysis.ipynb
 # MLflow UI -> http://127.0.0.1:5001 (port 5000 na macOS zajmuje AirPlay)
 mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5001
 
-# Testy
+# API lokalnie -> http://127.0.0.1:8000/docs
+uvicorn api.main:app --reload
+
+# API w Dockerze
+docker build -t churn-api .
+docker run --rm -p 8000:8000 churn-api
+
+# Testy (test na działającym serwerze uruchamia się tylko z ustawionym API_URL)
 pytest
+API_URL=http://127.0.0.1:8000 pytest tests/test_api_live.py
 ```
 
 ## Struktura projektu
@@ -184,16 +233,21 @@ customer-churn-prediction/
 │   ├── data_loader.py     # pobranie, wczytanie, czyszczenie danych
 │   ├── eda.py             # funkcje pomocnicze do EDA i wykresów
 │   ├── features.py        # nowe cechy, ColumnTransformer, Pipeline, podział train/test
-│   ├── model.py           # definicje modeli, zapis/wczytanie modelu z metadanymi
+│   ├── model.py           # definicje porównywanych modeli, zapis modelu z metadanymi
+│   ├── inference.py       # wczytanie modelu i predykcja (lekki moduł dla API)
 │   ├── evaluate.py        # metryki, dobór progu decyzyjnego
 │   ├── train.py           # porównanie modeli, MLflow, wybór i zapis najlepszego
 │   └── analysis.py        # analiza błędów, gains, grupowanie SHAP, wykres force
-├── models/                # zapisane modele + metadane
-├── api/                   # FastAPI
+├── models/                # wybrany model (best_model.pkl) + metadane, wersjonowane w Git
+├── api/
+│   ├── main.py            # FastAPI: /health, /model/info, /predict, /predict/batch
+│   └── schemas.py         # walidacja wejścia i format odpowiedzi (Pydantic)
 ├── tests/                 # testy pytest
 ├── reports/figures/       # wykresy
-├── Dockerfile
-└── requirements.txt
+├── Dockerfile             # obraz z API (python:3.12-slim)
+├── .dockerignore
+├── requirements.txt       # pełne środowisko (trening, notebooki, testy)
+└── requirements-api.txt   # tylko serwowanie modelu (obraz Dockera)
 ```
 
 ## Postęp
@@ -204,7 +258,7 @@ customer-churn-prediction/
 | 2 | Feature engineering, pipeline | ✅ |
 | 3 | Modelowanie, MLflow | ✅ |
 | 4 | Analiza wyników, SHAP | ✅ |
-| 5 | API, Docker, dokumentacja | ⏳ |
+| 5 | API, Docker, dokumentacja | 🔄 API ✅, Docker ✅, CI ⏳ |
 | 6 | Prezentacja, Green IT | ⏳ |
 
 ## Autor

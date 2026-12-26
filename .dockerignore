@@ -1,0 +1,15 @@
+# Do obrazu trafia tylko to, co kopiuje Dockerfile; reszta nie jest wysyłana do buildu.
+.git
+.venv
+**/__pycache__
+**/.pytest_cache
+**/.ipynb_checkpoints
+.vscode
+data/
+mlruns/
+mlartifacts/
+mlflow.db
+notebooks/
+reports/
+tests/
+*.md

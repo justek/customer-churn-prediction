@@ -19,9 +19,8 @@ from xgboost import XGBClassifier
 
 from src.config import load_config, project_path
 from src.features import build_pipeline
-
-MODEL_FILE = "best_model.pkl"
-METADATA_FILE = "metadata.json"
+# wczytywanie i predykcja są w lekkim module (używa go API); tu tylko re-eksport
+from src.inference import METADATA_FILE, MODEL_FILE, load_model, predict_churn  # noqa: F401
 
 
 @dataclass
@@ -127,18 +126,3 @@ def save_model(model, metadata: dict, folder: Path | None = None) -> Path:
     with open(folder / METADATA_FILE, "w", encoding="utf-8") as f:
         json.dump(metadata, f, indent=2, ensure_ascii=False, default=str)
     return folder / MODEL_FILE
-
-
-def load_model(folder: Path | None = None) -> tuple[Pipeline, dict]:
-    """Wczytaj model i metadane."""
-    folder = folder or project_path(load_config()["paths"]["models"])
-    model = joblib.load(folder / MODEL_FILE)
-    with open(folder / METADATA_FILE, encoding="utf-8") as f:
-        metadata = json.load(f)
-    return model, metadata
-
-
-def predict_churn(model, metadata: dict, X) -> tuple[np.ndarray, np.ndarray]:
-    """Prawdopodobieństwo churnu i decyzja (z progiem zapisanym w metadanych)."""
-    proba = model.predict_proba(X)[:, 1]
-    return proba, (proba >= metadata["threshold"]).astype(int)
