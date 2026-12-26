@@ -63,7 +63,7 @@ jobs:
       contents: read
       packages: write             # push do ghcr.io
     env:
-      IMAGE: ghcr.io/${{ github.repository_owner }}/churn-api
+      IMAGE: ghcr.io/${{ github.repository }}     # nazwa obrazu = nazwa repo (paczka łączy się z repo)
     steps:
       - uses: actions/checkout@v7
 
@@ -111,11 +111,15 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Push obrazu (latest + skrót commita)
+      # ten sam build co wyżej: warstwy są w cache, więc krok tylko wysyła gotowy obraz
+      - name: Push obrazu (latest + SHA commita)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
-          SHORT_SHA=${GITHUB_SHA::7}
-          docker tag churn-api:ci "$IMAGE:latest"
-          docker tag churn-api:ci "$IMAGE:$SHORT_SHA"
-          docker push "$IMAGE:latest"
-          docker push "$IMAGE:$SHORT_SHA"
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ github.sha }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha

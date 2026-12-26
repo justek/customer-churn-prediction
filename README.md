@@ -176,7 +176,7 @@ Workflow `.github/workflows/ci.yml` uruchamia się przy każdym pushu na `main` 
    (dane, cechy, model, zgodność zapisanego modelu z metadanymi, API).
 2. **docker** (tylko gdy testy przejdą): buduje obraz (z cache warstw), uruchamia kontener i testuje go
    przez HTTP (`tests/test_api_live.py`). Po pushu na `main` wysyła obraz do GitHub Container Registry
-   jako `ghcr.io/justek/churn-api:latest` i z tagiem skrótu commita.
+   jako `ghcr.io/justek/customer-churn-prediction:latest` i z tagiem SHA commita.
 
 Green IT: push zmieniający tylko dokumentację (`*.md`) nie uruchamia testów ani builda, a nowy push anuluje
 poprzednie, niedokończone uruchomienie, żeby nie liczyć tego samego dwa razy.
