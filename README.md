@@ -6,6 +6,8 @@ Projekt dyplomowy (kurs Data Scientist Online + AI): model uczenia maszynowego, 
 przewiduje, czy klient operatora telekomunikacyjnego zrezygnuje z usług, wraz z
 wdrożeniem w postaci API.
 
+📄 **[Raport końcowy](reports/raport_koncowy.md)**: wyniki, analiza błędów, wdrożenie i Green IT w jednym miejscu.
+
 ## Problem
 
 **Pytanie biznesowe:** którzy klienci z dużym prawdopodobieństwem odejdą w najbliższym
@@ -85,14 +87,14 @@ Szczegóły: `notebooks/02_feature_engineering.ipynb`.
 
 | Model | CV ROC-AUC | Rozmiar | Trening |
 |---|---|---|---|
-| Dummy (baseline) | 0,500 | 8 kB | 0,03 s |
+| Dummy (baseline) | 0,500 | 8 kB | 0,02 s |
 | LogReg (baseline) | 0,847 | 8 kB | 0,03 s |
 | **LogReg** ✅ | **0,851** | **8 kB** | **0,04 s** |
 | XGBoost | 0,849 | 202 kB | 0,06 s |
-| RandomForest | 0,848 | 4,3 MB | 0,46 s |
-| HistGradientBoosting | 0,847 | 351 kB | 0,16 s |
-| KNN | 0,846 | 1,2 MB | 0,03 s |
-| DecisionTree | 0,830 | 15 kB | 0,03 s |
+| RandomForest | 0,848 | 4,3 MB | 0,41 s |
+| HistGradientBoosting | 0,847 | 351 kB | 0,14 s |
+| KNN | 0,846 | 1,2 MB | 0,02 s |
+| DecisionTree | 0,830 | 15 kB | 0,04 s |
 
 **Wybrany model: regresja logistyczna** z progiem decyzyjnym **0,31** (dobranym pod recall ≥ 0,75
 na predykcjach out-of-fold). Wynik na zbiorze testowym (użytym raz, po wyborze):
@@ -245,6 +247,9 @@ python -m src.train
 # Analiza wyników i SHAP (wymaga modelu z poprzedniego kroku)
 jupyter notebook notebooks/04_analysis.ipynb
 
+# Koszt modeli: czas, pamięć, efficiency score (wymaga wyników treningu w MLflow)
+python -m src.green_it
+
 # MLflow UI -> http://127.0.0.1:5001 (port 5000 na macOS zajmuje AirPlay)
 mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5001
 
@@ -278,13 +283,14 @@ customer-churn-prediction/
 │   ├── inference.py       # wczytanie modelu i predykcja (lekki moduł dla API)
 │   ├── evaluate.py        # metryki, dobór progu decyzyjnego
 │   ├── train.py           # porównanie modeli, MLflow, wybór i zapis najlepszego
-│   └── analysis.py        # analiza błędów, gains, grupowanie SHAP, wykres force
+│   ├── analysis.py        # analiza błędów, gains, grupowanie SHAP, wykres force
+│   └── green_it.py        # pomiar czasu i pamięci treningu, efficiency score
 ├── models/                # wybrany model (best_model.pkl) + metadane, wersjonowane w Git
 ├── api/
 │   ├── main.py            # FastAPI: /health, /model/info, /predict, /predict/batch
 │   └── schemas.py         # walidacja wejścia i format odpowiedzi (Pydantic)
 ├── tests/                 # testy pytest
-├── reports/figures/       # wykresy
+├── reports/               # raport_koncowy.md, tabele wyników (CSV), figures/ (wykresy)
 ├── Dockerfile             # obraz z API (python:3.12-slim)
 ├── .dockerignore
 ├── requirements.txt       # pełne środowisko (trening, notebooki, testy)
@@ -300,7 +306,7 @@ customer-churn-prediction/
 | 3 | Modelowanie, MLflow | ✅ |
 | 4 | Analiza wyników, SHAP | ✅ |
 | 5 | API, Docker, CI/CD, Cloud Run, dokumentacja | ✅ |
-| 6 | Prezentacja, Green IT | ⏳ |
+| 6 | Raport końcowy i Green IT ✅, dashboard, prezentacja | ⏳ |
 
 ## Autor
 
