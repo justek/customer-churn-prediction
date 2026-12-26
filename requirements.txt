@@ -15,6 +15,9 @@ scikit-learn==1.10.0
 xgboost==3.5.0
 joblib==1.6.0
 
+# Interpretacja modelu
+shap==0.54.1
+
 # Śledzenie eksperymentów
 mlflow==3.19.0
 

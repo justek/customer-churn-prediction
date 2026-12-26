@@ -104,6 +104,21 @@ na predykcjach out-of-fold). Wynik na zbiorze testowym (użytym raz, po wyborze)
 
 Model i metadane: `models/best_model.pkl` + `models/metadata.json`. Szczegóły: `notebooks/03_modeling.ipynb`.
 
+## Analiza wyników i interpretacja (tydzień 4)
+
+- **Próg 0,31 zamiast 0,5:** +89 wyłapanych odchodzących kosztem +141 niepotrzebnych ofert (zbiór testowy).
+- **Ranking:** 10% klientów o najwyższym ryzyku → precision 0,77 (2,9× lepiej niż losowo);
+  20% najbardziej zagrożonych obejmuje 51% odchodzących. Prawdopodobieństwa są dobrze skalibrowane.
+- **Najważniejsze czynniki (SHAP, permutation importance):** typ umowy, pakiet usług z ceną (światłowód, streaming),
+  historia rachunków i staż; dalej e-faktura i elektroniczny czek. Współczynniki pojedynczych kolumn mylą przy
+  współliniowości, dlatego interpretujemy SHAP zgrupowany po cechach.
+- **Błędy:** klienci z umową roczną lub dwuletnią, którzy odchodzą, to 11% odchodzących, ale 42% przeoczeń (model nie wyłapuje 93% z nich).
+  Fałszywe alarmy mają profil typowego odchodzącego.
+- **Propozycje poprawek:** dane o końcu umowy, zgłoszeniach i jakości usług; próg liczony z kosztu oferty
+  i wartości klienta; osobne traktowanie umów długoterminowych.
+
+Szczegóły i rekomendacje biznesowe: `notebooks/04_analysis.ipynb` (wykresy 22–32).
+
 ## Plan wdrożenia
 
 1. Najlepszy model zapisany jako `models/best_model.pkl` + `models/metadata.json` (wersja, metryki, data treningu).
@@ -143,8 +158,11 @@ jupyter notebook notebooks/02_feature_engineering.ipynb
 jupyter notebook notebooks/03_modeling.ipynb
 
 # Trening i porównanie modeli (zapisuje models/best_model.pkl, loguje do MLflow).
-# WYMAGANE po sklonowaniu repo: plik modelu nie jest przechowywany w Git, a korzysta z niego API.
+# Model nie jest przechowywany w Git: po sklonowaniu repo uruchom tę komendę, żeby go utworzyć.
 python -m src.train
+
+# Analiza wyników i SHAP (wymaga modelu z poprzedniego kroku)
+jupyter notebook notebooks/04_analysis.ipynb
 
 # MLflow UI -> http://127.0.0.1:5001 (port 5000 na macOS zajmuje AirPlay)
 mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5001
@@ -160,7 +178,7 @@ customer-churn-prediction/
 ├── config/config.yaml     # parametry: ścieżki, random_state, listy cech
 ├── data/raw/              # oryginalne dane (poza Git)
 ├── data/processed/        # dane po czyszczeniu (poza Git, odtwarzalne)
-├── notebooks/             # 01_eda, 02_feature_engineering, 03_modeling
+├── notebooks/             # 01_eda, 02_feature_engineering, 03_modeling, 04_analysis
 ├── src/
 │   ├── config.py          # wczytywanie konfiguracji
 │   ├── data_loader.py     # pobranie, wczytanie, czyszczenie danych
@@ -168,7 +186,8 @@ customer-churn-prediction/
 │   ├── features.py        # nowe cechy, ColumnTransformer, Pipeline, podział train/test
 │   ├── model.py           # definicje modeli, zapis/wczytanie modelu z metadanymi
 │   ├── evaluate.py        # metryki, dobór progu decyzyjnego
-│   └── train.py           # porównanie modeli, MLflow, wybór i zapis najlepszego
+│   ├── train.py           # porównanie modeli, MLflow, wybór i zapis najlepszego
+│   └── analysis.py        # analiza błędów, gains, grupowanie SHAP, wykres force
 ├── models/                # zapisane modele + metadane
 ├── api/                   # FastAPI
 ├── tests/                 # testy pytest
@@ -184,7 +203,7 @@ customer-churn-prediction/
 | 1 | Definicja problemu, dane, EDA | ✅ |
 | 2 | Feature engineering, pipeline | ✅ |
 | 3 | Modelowanie, MLflow | ✅ |
-| 4 | Analiza wyników, SHAP | ⏳ |
+| 4 | Analiza wyników, SHAP | ✅ |
 | 5 | API, Docker, dokumentacja | ⏳ |
 | 6 | Prezentacja, Green IT | ⏳ |
 
